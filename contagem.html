@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+
+<title>Estoque • Mercatto Delícia</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+/* =====================================================
+   RESET
+===================================================== */
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:Arial, Helvetica, sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+
+:root{
+  --bg:#f3f8fc;
+  --card:#ffffff;
+  --text:#0f172a;
+  --muted:#64748b;
+  --line:#dbe5ef;
+
+  --blue:#2563eb;
+  --blue2:#1d4ed8;
+  --blue-light:#dbeafe;
+
+  --green:#16a34a;
+  --green-bg:#dcfce7;
+
+  --red:#dc2626;
+  --red-bg:#fee2e2;
+
+  --orange:#f97316;
+  --orange-bg:#ffedd5;
+
+  --shadow:0 8px 24px rgba(15,23,42,.08);
+}
+
+html{
+  scroll-behavior:smooth;
+}
+
+body{
+  min-height:100vh;
+  background:var(--bg);
+  color:var(--text);
+  padding-bottom:90px;
+}
+
+/* =====================================================
+   TOPO
+===================================================== */
+
+.topo{
+  position:sticky;
+  top:0;
+  z-index:50;
+  background:linear-gradient(135deg,#dbeafe 0%,#eff6ff 45%,#ffffff 100%);
+  border-bottom:1px solid var(--line);
+  box-shadow:0 5px 18px rgba(15,23,42,.08);
+  padding:12px 10px 10px;
+}
+
+.topo-linha{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+
+.titulo h1{
+  font-size:18px;
+  line-height:1.1;
+  font-weight:900;
+  color:#0f172a;
+}
+
+.titulo p{
+  margin-top:3px;
+  font-size:11px;
+  font-weight:900;
+  color:#2563eb;
+  letter-spacing:.4px;
+}
+
+.btn-atualizar{
+  min-width:42px;
+  height:42px;
+  border:0;
+  border-radius:14px;
+  background:#ffffff;
+  color:var(--blue);
+  font-size:20px;
+  font-weight:900;
+  box-shadow:0 4px 12px rgba(15,23,42,.12);
+}
+
+.btn-atualizar:active{
+  transform:scale(.96);
+}
+
+/* =====================================================
+   BUSCA
+===================================================== */
+
+.busca-wrap{
+  margin-top:12px;
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+
+.busca-wrap input{
+  width:100%;
+  height:44px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:#ffffff;
+  padding:0 12px;
+  outline:none;
+  font-size:14px;
+  color:var(--text);
+  font-weight:800;
+}
+
+.busca-wrap input::placeholder{
+  color:#94a3b8;
+  font-weight:700;
+}
+
+.busca-wrap input:focus{
+  border-color:var(--blue);
+  box-shadow:0 0 0 3px rgba(37,99,235,.12);
+}
+
+.btn-limpar{
+  min-width:44px;
+  height:44px;
+  border:0;
+  border-radius:14px;
+  background:var(--blue);
+  color:#fff;
+  font-size:20px;
+  font-weight:900;
+}
+
+.btn-limpar:active{
+  transform:scale(.96);
+}
+
+/* =====================================================
+   FILTROS
+===================================================== */
+
+.filtros{
+  margin-top:9px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+
+.filtros select{
+  width:100%;
+  height:40px;
+  border:1px solid var(--line);
+  border-radius:13px;
+  padding:0 8px;
+  background:#ffffff;
+  color:#0f172a;
+  font-size:12px;
+  font-weight:900;
+  outline:none;
+}
+
+.filtros select:focus{
+  border-color:var(--blue);
+}
+
+/* =====================================================
+   KPIS
+===================================================== */
+
+.resumo{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:7px;
+  padding:10px 10px 0;
+}
+
+.card-mini{
+  background:#ffffff;
+  border:1px solid var(--line);
+  border-radius:15px;
+  padding:9px 4px;
+  box-shadow:var(--shadow);
+  text-align:center;
+  min-width:0;
+}
+
+.card-mini small{
+  display:block;
+  font-size:9px;
+  color:var(--muted);
+  font-weight:900;
+  line-height:1.1;
+  margin-bottom:4px;
+}
+
+.card-mini strong{
+  display:block;
+  font-size:15px;
+  color:#0f172a;
+  font-weight:900;
+  line-height:1.1;
+}
+
+/* =====================================================
+   LEGENDA
+===================================================== */
+
+.legenda{
+  padding:10px 10px 0;
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+}
+
+.legenda::-webkit-scrollbar{
+  display:none;
+}
+
+.tag{
+  flex:0 0 auto;
+  padding:7px 9px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:900;
+  border:1px solid transparent;
+  white-space:nowrap;
+}
+
+.tag.ok{
+  background:var(--green-bg);
+  color:var(--green);
+  border-color:#bbf7d0;
+}
+
+.tag.baixo{
+  background:var(--orange-bg);
+  color:var(--orange);
+  border-color:#fed7aa;
+}
+
+.tag.zerado{
+  background:var(--red-bg);
+  color:var(--red);
+  border-color:#fecaca;
+}
+
+.tag.total{
+  background:var(--blue-light);
+  color:var(--blue);
+  border-color:#bfdbfe;
+}
+
+/* =====================================================
+   TABELA
+===================================================== */
+
+.container{
+  padding:10px;
+}
+
+.tabela-card{
+  background:#ffffff;
+  border:1px solid var(--line);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:var(--shadow);
+}
+
+.tabela-scroll{
+  width:100%;
+  overflow-x:hidden;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  table-layout:fixed;
+}
+
+thead{
+  background:#f1f5f9;
+}
+
+th{
+  padding:9px 4px;
+  border-bottom:1px solid var(--line);
+  font-size:9px;
+  text-transform:uppercase;
+  color:#334155;
+  font-weight:900;
+  text-align:left;
+  line-height:1.15;
+}
+
+td{
+  padding:9px 4px;
+  border-bottom:1px solid #edf2f7;
+  font-size:11px;
+  font-weight:800;
+  color:#0f172a;
+  vertical-align:middle;
+  line-height:1.2;
+}
+
+tr:last-child td{
+  border-bottom:0;
+}
+
+tbody tr:active{
+  background:#f8fafc;
+}
+
+.col-produto{
+  width:43%;
+}
+
+.col-unidade{
+  width:13%;
+  text-align:center;
+}
+
+.col-saldo{
+  width:16%;
+  text-align:right;
+}
+
+.col-min{
+  width:14%;
+  text-align:right;
+}
+
+.col-ideal{
+  width:14%;
+  text-align:right;
+}
+
+td.col-produto{
+  font-size:11px;
+  font-weight:900;
+  word-break:break-word;
+}
+
+td.col-unidade{
+  text-align:center;
+  color:#475569;
+}
+
+td.col-saldo,
+td.col-min,
+td.col-ideal{
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+
+.nome-produto{
+  display:block;
+}
+
+.local-produto{
+  display:block;
+  margin-top:3px;
+  font-size:9px;
+  color:#64748b;
+  font-weight:800;
+}
+
+.saldo-pill{
+  display:inline-block;
+  min-width:42px;
+  text-align:center;
+  padding:4px 5px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:900;
+}
+
+.saldo-ok{
+  color:var(--green);
+  background:var(--green-bg);
+}
+
+.saldo-baixo{
+  color:var(--orange);
+  background:var(--orange-bg);
+}
+
+.saldo-zero{
+  color:var(--red);
+  background:var(--red-bg);
+}
+
+/* =====================================================
+   STATUS
+===================================================== */
+
+.loading,
+.fim,
+.vazio{
+  text-align:center;
+  padding:17px 10px;
+  color:var(--muted);
+  font-size:13px;
+  font-weight:900;
+}
+
+.loader{
+  display:none;
+}
+
+.loader.ativo{
+  display:block;
+}
+
+.vazio{
+  display:none;
+  margin-top:10px;
+  background:#ffffff;
+  border:1px dashed var(--line);
+  border-radius:16px;
+  box-shadow:var(--shadow);
+}
+
+.erro-box{
+  display:none;
+  margin-top:10px;
+  padding:13px;
+  background:#fff;
+  border:1px solid #fecaca;
+  border-radius:16px;
+  color:#991b1b;
+  font-size:13px;
+  font-weight:900;
+  line-height:1.35;
+}
+
+/* =====================================================
+   BOTÃO TOPO / TOAST
+===================================================== */
+
+.btn-topo{
+  position:fixed;
+  right:12px;
+  bottom:16px;
+  width:46px;
+  height:46px;
+  border:0;
+  border-radius:50%;
+  background:var(--blue);
+  color:#fff;
+  font-size:22px;
+  font-weight:900;
+  box-shadow:0 12px 24px rgba(37,99,235,.32);
+  z-index:80;
+  display:none;
+}
+
+.btn-topo.show{
+  display:block;
+}
+
+.toast{
+  position:fixed;
+  left:12px;
+  right:12px;
+  bottom:72px;
+  background:#0f172a;
+  color:#fff;
+  border-radius:15px;
+  padding:13px 14px;
+  font-size:13px;
+  font-weight:900;
+  line-height:1.35;
+  box-shadow:0 10px 25px rgba(0,0,0,.25);
+  z-index:100;
+  opacity:0;
+  transform:translateY(20px);
+  pointer-events:none;
+  transition:.25s;
+}
+
+.toast.show{
+  opacity:1;
+  transform:translateY(0);
+}
+
+/* =====================================================
+   CELULAR PEQUENO
+===================================================== */
+
+@media(max-width:390px){
+  .topo{
+    padding-left:8px;
+    padding-right:8px;
+  }
+
+  .titulo h1{
+    font-size:17px;
+  }
+
+  .resumo{
+    gap:6px;
+    padding-left:8px;
+    padding-right:8px;
+  }
+
+  .card-mini{
+    padding:8px 3px;
+  }
+
+  .card-mini small{
+    font-size:8.5px;
+  }
+
+  .card-mini strong{
+    font-size:14px;
+  }
+
+  .container{
+    padding-left:8px;
+    padding-right:8px;
+  }
+
+  th{
+    font-size:8.5px;
+    padding:8px 3px;
+  }
+
+  td{
+    font-size:10.5px;
+    padding:8px 3px;
+  }
+
+  td.col-produto{
+    font-size:10.5px;
+  }
+
+  .saldo-pill{
+    min-width:38px;
+    font-size:10px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header class="topo">
+
+  <div class="topo-linha">
+    <div class="titulo">
+      <h1>Estoque</h1>
+      <p>MERCATTO DELICIA</p>
+    </div>
+
+    <button id="btnAtualizar" class="btn-atualizar" type="button" title="Atualizar">
+      ↻
+    </button>
+  </div>
+
+  <div class="busca-wrap">
+    <input
+      id="campoBusca"
+      type="search"
+      placeholder="Pesquisar produto ou código..."
+      autocomplete="off"
+      inputmode="search"
+    >
+
+    <button id="btnLimpar" class="btn-limpar" type="button" title="Limpar busca">
+      ×
+    </button>
+  </div>
+
+  <div class="filtros">
+    <select id="filtroLocal">
+      <option value="">Todos os estoques</option>
+    </select>
+
+    <select id="filtroSituacao">
+      <option value="">Todos os produtos</option>
+      <option value="zerado">Saldo zerado</option>
+      <option value="baixo">Abaixo do mínimo</option>
+      <option value="ok">Estoque OK</option>
+      <option value="ideal">Acima ou igual ao ideal</option>
+    </select>
+  </div>
+
+</header>
+
+<section class="resumo">
+  <div class="card-mini">
+    <small>Produtos</small>
+    <strong id="kpiProdutos">0</strong>
+  </div>
+
+  <div class="card-mini">
+    <small>Zerados</small>
+    <strong id="kpiZerados">0</strong>
+  </div>
+
+  <div class="card-mini">
+    <small>Baixo mín.</small>
+    <strong id="kpiBaixo">0</strong>
+  </div>
+
+  <div class="card-mini">
+    <small>Na tela</small>
+    <strong id="kpiTela">0</strong>
+  </div>
+</section>
+
+<section class="legenda">
+  <span class="tag total">20 por rolagem</span>
+  <span class="tag ok">Verde: OK</span>
+  <span class="tag baixo">Laranja: abaixo mínimo</span>
+  <span class="tag zerado">Vermelho: zerado</span>
+</section>
+
+<main class="container">
+
+  <div id="erroBox" class="erro-box"></div>
+
+  <div class="tabela-card">
+    <div class="tabela-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-produto">Nome</th>
+            <th class="col-unidade">Unid.</th>
+            <th class="col-saldo">Estoque</th>
+            <th class="col-min">Mín.</th>
+            <th class="col-ideal">Ideal</th>
+          </tr>
+        </thead>
+
+        <tbody id="corpoTabela"></tbody>
+      </table>
+    </div>
+
+    <div id="loading" class="loading loader">
+      Carregando produtos...
+    </div>
+
+    <div id="fim" class="fim" style="display:none;">
+      Fim da lista
+    </div>
+  </div>
+
+  <div id="vazio" class="vazio">
+    Nenhum produto encontrado.
+  </div>
+
+</main>
+
+<button id="btnTopo" class="btn-topo" type="button">↑</button>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* =====================================================
+   SCRIPT ISOLADO
+   ISSO EVITA O ERRO:
+   Identifier 'supabase' has already been declared
+===================================================== */
+
+(() => {
+
+  /* =====================================================
+     SUPABASE
+  ===================================================== */
+
+  const SUPABASE_URL = "https://dxkszikemntfusfyrzos.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_NNFvdfSXgOdGGVcSbphbjQ_brC3_9ed";
+
+  const sbEstoqueMercatto = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
+
+  /* =====================================================
+     CONFIG
+  ===================================================== */
+
+  const TABELA = "mercatto_estoque";
+  const EMPRESA_FIXA = "MERCATTO DELICIA";
+
+  const PAGE_SIZE_VISIVEL = 20;
+  const PAGE_SIZE_BUSCA_BANCO = 80;
+
+  let paginaBanco = 0;
+  let carregando = false;
+  let acabou = false;
+  let totalVisivel = 0;
+  let debounceBusca = null;
+
+  let totalProdutos = 0;
+  let totalZerados = 0;
+  let totalBaixo = 0;
+
+  /* =====================================================
+     ELEMENTOS
+  ===================================================== */
+
+  const campoBusca = document.getElementById("campoBusca");
+  const filtroLocal = document.getElementById("filtroLocal");
+  const filtroSituacao = document.getElementById("filtroSituacao");
+
+  const corpoTabela = document.getElementById("corpoTabela");
+  const loading = document.getElementById("loading");
+  const vazio = document.getElementById("vazio");
+  const fim = document.getElementById("fim");
+  const erroBox = document.getElementById("erroBox");
+
+  const kpiProdutos = document.getElementById("kpiProdutos");
+  const kpiZerados = document.getElementById("kpiZerados");
+  const kpiBaixo = document.getElementById("kpiBaixo");
+  const kpiTela = document.getElementById("kpiTela");
+
+  const btnTopo = document.getElementById("btnTopo");
+  const btnAtualizar = document.getElementById("btnAtualizar");
+  const btnLimpar = document.getElementById("btnLimpar");
+
+  /* =====================================================
+     HELPERS
+  ===================================================== */
+
+  function toast(msg){
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+
+    setTimeout(() => {
+      el.classList.remove("show");
+    }, 2600);
+  }
+
+  function mostrarErro(msg){
+    erroBox.style.display = "block";
+    erroBox.textContent = msg;
+  }
+
+  function limparErro(){
+    erroBox.style.display = "none";
+    erroBox.textContent = "";
+  }
+
+  function numero(valor){
+    const num = Number(valor || 0);
+
+    return num.toLocaleString("pt-BR", {
+      minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function textoLimpo(valor){
+    return String(valor || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function escaparHTML(valor){
+    return String(valor ?? "")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function limparBuscaSupabase(valor){
+    return String(valor || "")
+      .trim()
+      .replace(/[%,()]/g, " ")
+      .replace(/\s+/g, " ");
+  }
+
+  function getSaldo(produto){
+    if(produto.saldo !== null && produto.saldo !== undefined){
+      return Number(produto.saldo || 0);
+    }
+
+    return Number(produto.quantidade || 0);
+  }
+
+  function getUnidade(produto){
+    return produto.unidade || produto.und_compra || "-";
+  }
+
+  function getClasseSaldo(produto){
+    const saldo = getSaldo(produto);
+    const minimo = Number(produto.estoque_minimo || 0);
+
+    if(saldo <= 0){
+      return "saldo-zero";
+    }
+
+    if(minimo > 0 && saldo < minimo){
+      return "saldo-baixo";
+    }
+
+    return "saldo-ok";
+  }
+
+  function passaSituacao(produto){
+    const situacao = filtroSituacao.value;
+
+    if(!situacao){
+      return true;
+    }
+
+    const saldo = getSaldo(produto);
+    const minimo = Number(produto.estoque_minimo || 0);
+    const ideal = Number(produto.estoque_ideal || 0);
+
+    if(situacao === "zerado"){
+      return saldo <= 0;
+    }
+
+    if(situacao === "baixo"){
+      return saldo > 0 && minimo > 0 && saldo < minimo;
+    }
+
+    if(situacao === "ok"){
+      return saldo > 0 && (minimo <= 0 || saldo >= minimo);
+    }
+
+    if(situacao === "ideal"){
+      return ideal > 0 && saldo >= ideal;
+    }
+
+    return true;
+  }
+
+  function passaBuscaLocal(produto){
+    const busca = textoLimpo(campoBusca.value);
+
+    if(!busca){
+      return true;
+    }
+
+    const alvo = textoLimpo([
+      produto.produto,
+      produto.cod_barras,
+      produto.codigo_ean,
+      produto.local_saida
+    ].join(" "));
+
+    return alvo.includes(busca);
+  }
+
+  function atualizarKpiTela(){
+    kpiTela.textContent = totalVisivel;
+  }
+
+  /* =====================================================
+     LOCAL DE ESTOQUE
+  ===================================================== */
+
+  async function carregarLocaisEstoque(){
+    filtroLocal.innerHTML = `<option value="">Todos os estoques</option>`;
+
+    let todos = [];
+    let pagina = 0;
+    let continuar = true;
+
+    while(continuar){
+      const inicio = pagina * 1000;
+      const fimRange = inicio + 999;
+
+      const { data, error } = await sbEstoqueMercatto
+        .from(TABELA)
+        .select("local_saida")
+        .eq("empresa", EMPRESA_FIXA)
+        .eq("ativo", true)
+        .not("local_saida", "is", null)
+        .order("local_saida", { ascending:true })
+        .range(inicio, fimRange);
+
+      if(error){
+        console.error("Erro ao carregar locais:", error);
+        return;
+      }
+
+      const lista = data || [];
+
+      todos.push(...lista);
+
+      if(lista.length < 1000){
+        continuar = false;
+      }else{
+        pagina++;
+      }
+    }
+
+    const locais = [...new Set(
+      todos
+        .map(x => String(x.local_saida || "").trim())
+        .filter(Boolean)
+    )].sort((a,b) => a.localeCompare(b, "pt-BR"));
+
+    locais.forEach(local => {
+      const opt = document.createElement("option");
+      opt.value = local;
+      opt.textContent = local;
+      filtroLocal.appendChild(opt);
+    });
+  }
+
+  /* =====================================================
+     RESUMO
+  ===================================================== */
+
+  async function carregarResumo(){
+    totalProdutos = 0;
+    totalZerados = 0;
+    totalBaixo = 0;
+
+    let pagina = 0;
+    let continuar = true;
+
+    while(continuar){
+      const inicio = pagina * 1000;
+      const fimRange = inicio + 999;
+
+      let query = sbEstoqueMercatto
+        .from(TABELA)
+        .select("saldo,quantidade,estoque_minimo,local_saida")
+        .eq("empresa", EMPRESA_FIXA)
+        .eq("ativo", true)
+        .range(inicio, fimRange);
+
+      if(filtroLocal.value){
+        query = query.eq("local_saida", filtroLocal.value);
+      }
+
+      const { data, error } = await query;
+
+      if(error){
+        console.error("Erro ao carregar resumo:", error);
+        mostrarErro("Erro ao carregar o resumo do estoque. Confira se a tabela mercatto_estoque está liberada para leitura.");
+        break;
+      }
+
+      const lista = data || [];
+
+      lista.forEach(item => {
+        const saldo = item.saldo !== null && item.saldo !== undefined
+          ? Number(item.saldo || 0)
+          : Number(item.quantidade || 0);
+
+        const minimo = Number(item.estoque_minimo || 0);
+
+        totalProdutos++;
+
+        if(saldo <= 0){
+          totalZerados++;
+        }
+
+        if(saldo > 0 && minimo > 0 && saldo < minimo){
+          totalBaixo++;
+        }
+      });
+
+      if(lista.length < 1000){
+        continuar = false;
+      }else{
+        pagina++;
+      }
+    }
+
+    kpiProdutos.textContent = totalProdutos;
+    kpiZerados.textContent = totalZerados;
+    kpiBaixo.textContent = totalBaixo;
+  }
+
+  /* =====================================================
+     TABELA
+  ===================================================== */
+
+  function renderLinha(produto){
+    const tr = document.createElement("tr");
+
+    const nome = escaparHTML(produto.produto || "-");
+    const local = escaparHTML(produto.local_saida || "");
+    const unidade = escaparHTML(getUnidade(produto));
+
+    const saldo = getSaldo(produto);
+    const minimo = Number(produto.estoque_minimo || 0);
+    const ideal = Number(produto.estoque_ideal || 0);
+
+    const classeSaldo = getClasseSaldo(produto);
+
+    tr.innerHTML = `
+      <td class="col-produto">
+        <span class="nome-produto">${nome}</span>
+        ${local ? `<span class="local-produto">${local}</span>` : ``}
+      </td>
+
+      <td class="col-unidade">${unidade}</td>
+
+      <td class="col-saldo">
+        <span class="saldo-pill ${classeSaldo}">
+          ${numero(saldo)}
+        </span>
+      </td>
+
+      <td class="col-min">${numero(minimo)}</td>
+
+      <td class="col-ideal">${numero(ideal)}</td>
+    `;
+
+    corpoTabela.appendChild(tr);
+  }
+
+  /* =====================================================
+     CARREGAR PRODUTOS 20 EM 20
+  ===================================================== */
+
+  async function carregarMais(){
+    if(carregando || acabou){
+      return;
+    }
+
+    carregando = true;
+    limparErro();
+
+    loading.classList.add("ativo");
+    vazio.style.display = "none";
+    fim.style.display = "none";
+
+    let adicionados = 0;
+    let tentativas = 0;
+
+    while(adicionados < PAGE_SIZE_VISIVEL && !acabou && tentativas < 20){
+      const inicio = paginaBanco * PAGE_SIZE_BUSCA_BANCO;
+      const fimRange = inicio + PAGE_SIZE_BUSCA_BANCO - 1;
+
+      let query = sbEstoqueMercatto
+        .from(TABELA)
+        .select(`
+          id,
+          produto,
+          unidade,
+          quantidade,
+          saldo,
+          estoque_minimo,
+          estoque_ideal,
+          empresa,
+          ativo,
+          local_saida,
+          cod_barras,
+          codigo_ean,
+          und_compra
+        `)
+        .eq("empresa", EMPRESA_FIXA)
+        .eq("ativo", true)
+        .order("produto", { ascending:true })
+        .range(inicio, fimRange);
+
+      if(filtroLocal.value){
+        query = query.eq("local_saida", filtroLocal.value);
+      }
+
+      const buscaOriginal = limparBuscaSupabase(campoBusca.value);
+
+      if(buscaOriginal){
+        query = query.or(
+          [
+            `produto.ilike.%${buscaOriginal}%`,
+            `cod_barras.ilike.%${buscaOriginal}%`,
+            `codigo_ean.ilike.%${buscaOriginal}%`
+          ].join(",")
+        );
+      }
+
+      const { data, error } = await query;
+
+      if(error){
+        console.error("Erro ao carregar produtos:", error);
+
+        mostrarErro(
+          "Erro ao carregar produtos. Verifique se as colunas produto, unidade, saldo, quantidade, estoque_minimo, estoque_ideal, local_saida, cod_barras e codigo_ean existem na tabela mercatto_estoque."
+        );
+
+        toast("Erro ao carregar estoque.");
+        acabou = true;
+        break;
+      }
+
+      const lista = data || [];
+
+      if(lista.length < PAGE_SIZE_BUSCA_BANCO){
+        acabou = true;
+      }
+
+      paginaBanco++;
+
+      const filtrados = lista
+        .filter(passaBuscaLocal)
+        .filter(passaSituacao)
+        .sort((a,b) => {
+          return String(a.produto || "").localeCompare(String(b.produto || ""), "pt-BR");
+        });
+
+      for(const produto of filtrados){
+        if(adicionados >= PAGE_SIZE_VISIVEL){
+          break;
+        }
+
+        renderLinha(produto);
+        adicionados++;
+        totalVisivel++;
+      }
+
+      tentativas++;
+    }
+
+    loading.classList.remove("ativo");
+    carregando = false;
+
+    atualizarKpiTela();
+
+    if(totalVisivel === 0){
+      vazio.style.display = "block";
+    }
+
+    if(acabou && totalVisivel > 0){
+      fim.style.display = "block";
+    }
+  }
+
+  /* =====================================================
+     REINICIAR / ATUALIZAR
+  ===================================================== */
+
+  async function reiniciarBusca(){
+    paginaBanco = 0;
+    carregando = false;
+    acabou = false;
+    totalVisivel = 0;
+
+    corpoTabela.innerHTML = "";
+    vazio.style.display = "none";
+    fim.style.display = "none";
+    loading.classList.remove("ativo");
+
+    atualizarKpiTela();
+    limparErro();
+
+    await carregarResumo();
+    await carregarMais();
+  }
+
+  async function atualizarTudo(){
+    toast("Atualizando estoque...");
+
+    paginaBanco = 0;
+    carregando = false;
+    acabou = false;
+    totalVisivel = 0;
+
+    corpoTabela.innerHTML = "";
+    vazio.style.display = "none";
+    fim.style.display = "none";
+    loading.classList.remove("ativo");
+
+    atualizarKpiTela();
+    limparErro();
+
+    await carregarLocaisEstoque();
+    await carregarResumo();
+    await carregarMais();
+
+    toast("Estoque atualizado.");
+  }
+
+  function limparBusca(){
+    campoBusca.value = "";
+    reiniciarBusca();
+  }
+
+  function voltarTopo(){
+    window.scrollTo({
+      top:0,
+      behavior:"smooth"
+    });
+  }
+
+  /* =====================================================
+     EVENTOS
+  ===================================================== */
+
+  campoBusca.addEventListener("input", () => {
+    clearTimeout(debounceBusca);
+
+    debounceBusca = setTimeout(() => {
+      reiniciarBusca();
+    }, 350);
+  });
+
+  filtroLocal.addEventListener("change", () => {
+    reiniciarBusca();
+  });
+
+  filtroSituacao.addEventListener("change", () => {
+    reiniciarBusca();
+  });
+
+  btnAtualizar.addEventListener("click", () => {
+    atualizarTudo();
+  });
+
+  btnLimpar.addEventListener("click", () => {
+    limparBusca();
+  });
+
+  btnTopo.addEventListener("click", () => {
+    voltarTopo();
+  });
+
+  window.addEventListener("scroll", () => {
+    const pertoDoFim =
+      window.innerHeight + window.scrollY >= document.body.offsetHeight - 420;
+
+    if(pertoDoFim){
+      carregarMais();
+    }
+
+    if(window.scrollY > 450){
+      btnTopo.classList.add("show");
+    }else{
+      btnTopo.classList.remove("show");
+    }
+  });
+
+  /* =====================================================
+     INICIAR
+  ===================================================== */
+
+  async function iniciar(){
+    try{
+      limparErro();
+
+      await carregarLocaisEstoque();
+      await carregarResumo();
+      await carregarMais();
+
+    }catch(e){
+      console.error("Erro ao iniciar:", e);
+
+      mostrarErro(
+        "Erro ao iniciar a tela de estoque. Confira a URL, a chave Supabase e a permissão de leitura da tabela mercatto_estoque."
+      );
+
+      toast("Erro ao iniciar estoque.");
+    }
+  }
+
+  iniciar();
+
+})();
+</script>
+
+</body>
+</html>
